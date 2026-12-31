@@ -22,26 +22,26 @@ ENTITY fifo IS
         rd_data             : OUT STD_LOGIC_VECTOR((fifo_width - 1) DOWNTO 0);      -- Read data
 
         --- Output flag 
-        full                : OUT STD_LOGIC;                                        -- Write fifo full flag
-        empty               : OUT STD_LOGIC                                         -- Write fifo empty flag
+        full                : OUT STD_LOGIC;                                        -- fifo full flag
+        empty               : OUT STD_LOGIC                                         -- fifo empty flag
     );
 END ENTITY fifo;
 
 ARCHITECTURE rtl OF fifo IS
     --- Constants
-    CONSTANT BIT_DEPTHS     : INTEGER := (fifo_depth/4) - 1;
-
+    CONSTANT BIT_DEPTHS     : INTEGER := (fifo_depth/4) - 1;                        -- Bits need for the depth
 
     --- Memory type definition.
-    TYPE memory_type IS ARRAY (0 TO (fifo_depth - 1)) OF STD_LOGIC_VECTOR ((fifo_width - 1) DOWNTO 0);
+    TYPE memory_type IS ARRAY (0 TO (fifo_depth - 1)) OF 
+        STD_LOGIC_VECTOR ((fifo_width - 1) DOWNTO 0);                               -- Memory type definition
 
     --- Signals
     SIGNAL memory           : memory_type;                                          -- Memory bank
-    SIGNAL write_pointer    : UNSIGNED(BIT_DEPTHS DOWNTO 0) := (OTHERS => '0');     -- Write
-    SIGNAL read_pointer     : UNSIGNED(BIT_DEPTHS DOWNTO 0) := (OTHERS => '0');     --
-    SIGNAL read_pulse       : STD_LOGIC := '0';                                     --
-    SIGNAL write_pulse      : STD_LOGIC := '0';                                     --
-    SIGNAL item_count       : INTEGER RANGE 0 TO fifo_depth;                        --
+    SIGNAL write_pointer    : UNSIGNED(BIT_DEPTHS DOWNTO 0) := (OTHERS => '0');     -- Write pointer
+    SIGNAL read_pointer     : UNSIGNED(BIT_DEPTHS DOWNTO 0) := (OTHERS => '0');     -- Read pointer
+    SIGNAL read_pulse       : STD_LOGIC := '0';                                     -- read pulse
+    SIGNAL write_pulse      : STD_LOGIC := '0';                                     -- write pulse
+    SIGNAL item_count       : INTEGER RANGE 0 TO fifo_depth;                        -- item counter
 
 BEGIN
 
@@ -79,10 +79,9 @@ BEGIN
     BEGIN
         IF FALLING_EDGE(n_rst) THEN
             write_pointer <= (OTHERS => '0');
-            memory(TO_INTEGER(write_pointer)) <= (OTHERS => '0');
         ELSE
             IF RISING_EDGE(wr_en) THEN
-                Write_accepted := full = '0' AND write_pointer < fifo_depth;
+                Write_accepted := full = '0' AND n_rst = '1';
 
 
                 IF Write_accepted THEN
@@ -107,7 +106,7 @@ BEGIN
             read_pointer <= (OTHERS => '0');
         ELSE
             IF RISING_EDGE(rd_en) THEN
-                Read_accepted := empty = '0';
+                Read_accepted := empty = '0' AND n_rst = '1';
 
                 IF Read_accepted THEN
                     rd_data <= memory(TO_INTEGER(read_pointer));
